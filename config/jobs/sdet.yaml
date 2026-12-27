@@ -1,0 +1,86 @@
+# Job definition for the SDET screen.
+#
+# The voice agent only ever sees: id, kind, text, probe_hint, time_budget_s.
+# weight, core and anchors are scorer-only and are never sent to the dialog model.
+# Editing anything here produces a new rubric_version (content hash), recorded on every score.
+
+id: sdet
+title: SDET (Software Development Engineer in Test)
+spoken_title: SDET   # how Sakshi says the role on the call
+review_sla_days: 3
+
+gates:
+  notice:
+    max_days: 60
+    must_have: false          # negotiable -> HOLD instead of DECLINE
+  location:
+    allowed: [Pune, Bengaluru, Hyderabad]
+    accept_relocation: true
+    must_have: true           # true must-have -> DECLINE when missed
+  ctc:
+    max_lpa: 30               # expected CTC ceiling, lakhs per annum
+    must_have: false
+
+thresholds:                   # starting points: calibrate on past hires
+  shortlist_min: 70
+  decline_below: 50
+  core_min_score: 2
+
+questions:
+  - id: q1
+    kind: gate
+    text: "First, could you tell me your notice period, your current location, and your expected CTC?"
+    time_budget_s: 60
+
+  - id: q2
+    kind: open
+    core: true
+    weight: 30
+    text: "Describe an automation framework you built. Why did you choose that design?"
+    probe_hint: "Ask for one concrete design decision they made and the reason behind it."
+    time_budget_s: 120
+    anchors:
+      0: "No framework described, or only names tools with no design content."
+      1: "Used an existing framework; describes tools but not their own design choices."
+      2: "Describes a framework they contributed to, with at least one design choice but a thin rationale."
+      3: "Describes a framework they built: clear layers (e.g. page objects, data, reporting, CI) with reasons tied to the problem."
+      4: "Clear architecture, explicit trade-offs considered and rejected, and evidence of measured impact (speed, stability, adoption)."
+
+  - id: q3
+    kind: open
+    weight: 30
+    text: "Tell me about a serious bug that escaped to production. What did you change afterwards?"
+    probe_hint: "Ask what specifically changed in their process or tests to prevent a repeat."
+    time_budget_s: 120
+    anchors:
+      0: "Cannot name a bug, or the example has no detail."
+      1: "Names a bug but blames others; no change made."
+      2: "Describes the bug and a one-off fix; prevention is vague."
+      3: "Clear root cause and a concrete preventive change (new test, check, or gate)."
+      4: "Clear root cause, systemic fix (process or tooling), and evidence the class of bug stopped recurring."
+
+  - id: q4
+    kind: open
+    weight: 25
+    text: "Imagine your regression suite is twenty percent flaky just before a release. What do you do?"
+    probe_hint: "Ask how they would decide whether the release can go ahead."
+    time_budget_s: 120
+    anchors:
+      0: "No approach, or just 'rerun until green'."
+      1: "Reruns or disables tests without investigation."
+      2: "Triage idea (quarantine, rerun) but no release-risk decision."
+      3: "Triage plus root-cause categories (timing, data, environment) and a release decision based on risk."
+      4: "All of 3, plus stakeholder communication and a longer-term plan to measure and reduce flakiness."
+
+  - id: q5
+    kind: open
+    weight: 15
+    text: "Which part of this SDET role matches your recent work most closely?"
+    probe_hint: "Ask for a recent, specific example of that work."
+    time_budget_s: 90
+    anchors:
+      0: "No link to the role."
+      1: "Generic claim with no example."
+      2: "Names a relevant area with a general example."
+      3: "Specific recent example closely matching the role."
+      4: "Several specific recent examples covering the core of the role."

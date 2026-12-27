@@ -1,0 +1,86 @@
+# Job definition for the Senior Salesforce QA Engineer screen.
+#
+# The voice agent only ever sees: id, kind, text, probe_hint, time_budget_s.
+# weight, core and anchors are scorer-only and are never sent to the dialog model.
+# Editing anything here produces a new rubric_version (content hash), recorded on every score.
+
+id: senior-salesforce-qa
+title: Senior Salesforce QA Engineer
+spoken_title: senior Salesforce QA engineer   # how Sakshi says the role on the call
+review_sla_days: 3
+
+gates:                        # placeholders: set these to the real hiring constraints
+  notice:
+    max_days: 60
+    must_have: false          # negotiable -> HOLD instead of DECLINE
+  location:
+    allowed: [Pune, Bengaluru, Hyderabad]
+    accept_relocation: true
+    must_have: true           # true must-have -> DECLINE when missed
+  ctc:
+    max_lpa: 30               # expected CTC ceiling, lakhs per annum
+    must_have: false
+
+thresholds:                   # starting points: calibrate on past hires
+  shortlist_min: 70
+  decline_below: 50
+  core_min_score: 2
+
+questions:
+  - id: q1
+    kind: gate
+    text: "First, could you tell me your notice period, your current location, and your expected CTC?"
+    time_budget_s: 60
+
+  - id: q2
+    kind: open
+    core: true
+    weight: 30
+    text: "Tell me about a Salesforce implementation you tested end to end. How did you decide what to test?"
+    probe_hint: "Ask for one concrete example of a flow, trigger, permission or integration they tested, and how they tested it."
+    time_budget_s: 120
+    anchors:
+      0: "No Salesforce project described, or only names clouds or tools with no testing content."
+      1: "Worked on a Salesforce project but only executed test cases written by others; cannot explain the coverage."
+      2: "Describes what was tested (objects, flows, validation rules) with at least one coverage choice, but a thin rationale."
+      3: "Clear test approach they owned: business processes mapped to tests, covering automation (flows or Apex), profiles and permission sets, data and integrations, with reasons tied to risk."
+      4: "All of 3, plus explicit trade-offs, bulk data or governor limit considerations, and evidence of results (defects caught, escape rate, UAT outcome)."
+
+  - id: q3
+    kind: open
+    weight: 25
+    text: "How have you automated Salesforce testing, and how did you deal with dynamic Lightning pages?"
+    probe_hint: "Ask for one specific technique they used to keep those tests stable."
+    time_budget_s: 120
+    anchors:
+      0: "No automation experience described, or only names tools."
+      1: "Ran or recorded existing scripts; no understanding of why Lightning tests break."
+      2: "Automated some Salesforce flows and mentions locator or wait problems, with only generic fixes."
+      3: "Built or owned the automation, with concrete techniques for Lightning (stable locators, shadow DOM handling, explicit waits, API or SOQL for test data setup) and reasons for the tool choice."
+      4: "All of 3, plus a sensible UI versus API split, CI integration across sandboxes, and measured impact (stability, run time, coverage)."
+
+  - id: q4
+    kind: open
+    weight: 30
+    text: "Imagine a Salesforce seasonal release is two weeks away, and your regression run in the preview sandbox shows several failures. What do you do?"
+    probe_hint: "Ask how they would decide what must be fixed before the release reaches production."
+    time_budget_s: 120
+    anchors:
+      0: "No approach, or just 'rerun the tests'."
+      1: "Logs defects or escalates without any investigation."
+      2: "Some triage of the failures, but no prioritisation or link to the fixed release date."
+      3: "Triages by cause (platform change, own customisation, test script, data or environment), prioritises by business impact, and plans fixes and retests before the production date."
+      4: "All of 3, plus use of release notes or release updates, a Salesforce support case where the platform is at fault, stakeholder communication, workarounds, and post-release checks in production."
+
+  - id: q5
+    kind: open
+    weight: 15
+    text: "As a senior engineer, how have you raised the quality of testing across your team?"
+    probe_hint: "Ask for a recent, specific example and what changed as a result."
+    time_budget_s: 90
+    anchors:
+      0: "No example of influence beyond their own tasks."
+      1: "Generic claim with no example."
+      2: "Names a relevant activity (reviews, mentoring, process change) with a general example."
+      3: "Specific recent example of a change they led, such as standards, mentoring or earlier involvement in stories, with a clear outcome."
+      4: "Several specific examples with measured results, including influence on developers, admins or business users."

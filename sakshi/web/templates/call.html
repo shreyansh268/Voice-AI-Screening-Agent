@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ cand.name }}{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>{{ cand.name }} <span class="muted">· {{ job.title }}</span></h1>
+  <div class="muted">{{ cand.phone_e164 }} · {{ call.channel }} call · attempt {{ call.attempt_no }} · status {{ call.status }}
+    {% if call.end_reason %}({{ call.end_reason }}){% endif %} · rubric {{ call.job_version.rubric_version }}</div>
+  {% if call.audio_path %}
+  <audio id="player" controls preload="metadata" src="/calls/{{ call.id }}/audio" style="width:100%; margin-top:12px"></audio>
+  <div class="muted" style="font-size:12px">Left channel: candidate · right channel: Sakshi. Click a timestamp or quote to jump.</div>
+  {% endif %}
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Recommendation</h2>
+    {% if rec %}
+      <p><span class="pill {{ rec.outcome }}">{{ rec.outcome.replace('_',' ') }}</span>
+         &nbsp;weighted score <strong>{{ rec.weighted_score }}</strong>/100</p>
+      <ul>{% for r in rec.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+      {% if rec.flags %}<div>{% for f in rec.flags %}<span class="flag">{{ f }}</span>{% endfor %}</div>{% endif %}
+      {% set facts = rec.gate.facts %}
+      <h2 style="margin-top:16px">Eligibility {% if facts.confirmed %}<span class="muted">(read back and confirmed)</span>{% endif %}</h2>
+      <table>
+        <tr><td>Notice period</td><td>{{ facts.notice_days if facts.notice_days is not none else '—' }} days</td><td class="muted">max {{ job.gates.notice.max_days }} · {{ 'must-have' if job.gates.notice.must_have else 'negotiable' }}</td></tr>
+        <tr><td>Location</td><td>{{ facts.location or '—' }}{% if facts.open_to_relocate %} (open to relocate){% endif %}</td><td class="muted">{{ job.gates.location.allowed|join(', ') }} · {{ 'must-have' if job.gates.location.must_have else 'negotiable' }}</td></tr>
+        <tr><td>Expected CTC</td><td>{{ facts.expected_ctc_lpa if facts.expected_ctc_lpa is not none else '—' }} LPA</td><td class="muted">max {{ job.gates.ctc.max_lpa }} · {{ 'must-have' if job.gates.ctc.must_have else 'negotiable' }}</td></tr>
+      </table>
+    {% elif call.scoring_status == 'error' %}
+      <p class="msg err">Scoring failed: {{ call.error }}</p>
+    {% else %}
+      <p class="muted">Scoring {{ call.scoring_status }}… refresh in a moment.</p>
+    {% endif %}
+    <form method="post" action="/calls/{{ call.id }}/rescore" style="margin-top:12px"><button class="secondary">Re-run scoring</button></form>
+  </div>
+
+  <div class="card">
+    <h2>Recruiter decision</h2>
+    <p class="muted">Sakshi only recommends. This decision is what changes the candidate's status.</p>
+    <form method="post" action="/calls/{{ call.id }}/decision">
+      <div class="row">
+        <select name="outcome">
+          <option value="shortlisted">Shortlist</option>
+          <option value="hold">Hold</option>
+          <option value="declined">Decline</option>
+        </select>
+        <button>Record decision</button>
+      </div>
+      <p><textarea name="override_reason" rows="2" style="width:100%" placeholder="Reason (required when you differ from the recommendation; used for calibration)"></textarea></p>
+    </form>
+    {% for d in decisions %}
+      <div><span class="pill {{ d.outcome }}">{{ d.outcome }}</span> by {{ d.recruiter }} · {{ d.created_at.strftime('%d %b %H:%M') }} UTC
+        {% if d.override_reason %}<div class="muted">“{{ d.override_reason }}”</div>{% endif %}</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>Scores <span class="muted">(0–4 against written anchors · every score needs a verbatim quote)</span></h2>
+  <table>
+    <thead><tr><th>Question</th><th>Score</th><th>Evidence</th><th>Confidence</th></tr></thead>
+    <tbody>
+    {% for row in scores %}{% set s = row.s %}
+      <tr>
+        <td style="width:30%"><strong>{{ s.question_id|upper }}</strong> · weight {{ row.q.weight|int }}{% if row.q.core %} · core{% endif %}<br><span class="muted">{{ row.q.text }}</span></td>
+        <td><strong style="font-size:18px">{{ s.value if s.value is not none else '—' }}</strong><span class="muted">/4</span>
+            {% if s.value is not none %}<div class="muted" style="font-size:12px">{{ row.q.anchors[s.value|round|int] }}</div>{% endif %}</td>
+        <td>{% if s.quote %}<a href="#" onclick="seek({{ row.seek if row.seek is not none else 0 }});return false;">“{{ s.quote }}”</a>{% else %}<span class="muted">No verifiable quote — not scored.</span>{% endif %}
+            <div class="muted">{{ s.rationale }}</div>
+            <details><summary class="muted">runs</summary>{% for r in s.runs %}<div class="flag">score={{ r.score }} quote_valid={{ r.quote_valid }} conf={{ r.confidence }}</div>{% endfor %}</details></td>
+        <td>{{ s.confidence }}</td>
+      </tr>
+    {% else %}<tr><td colspan="4" class="muted">No scores yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Transcript</h2>
+  <table>
+    {% set ns = namespace(q=None) %}
+    {% for t in turns %}
+      {% if t.question_id and t.question_id != ns.q %}{% set ns.q = t.question_id %}
+        <tr><td colspan="3" style="background:#f9fafb"><strong>{{ t.question_id|upper }}</strong></td></tr>
+      {% elif not t.question_id and t.phase == 'confirm' and ns.q != 'confirm' %}{% set ns.q = 'confirm' %}
+        <tr><td colspan="3" style="background:#f9fafb"><strong>Confirm</strong></td></tr>
+      {% endif %}
+      <tr>
+        <td style="width:70px">{% if t.t_start is not none %}<a href="#" onclick="seek({{ t.t_start }});return false;">{{ '%d:%02d'|format(t.t_start//60, t.t_start%60) }}</a>{% endif %}</td>
+        <td style="width:90px" class="muted">{{ 'Sakshi' if t.speaker == 'agent' else 'Candidate' }}{% if t.kind in ('probe','ack','clarify') %}<br><span style="font-size:11px">{{ t.kind }}</span>{% endif %}</td>
+        <td {% if t.speaker == 'candidate' %}style="font-weight:500"{% endif %}>{{ t.text }}{% if t.interrupted %} <span class="flag">interrupted</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+  </table>
+  {% if call.quality %}<p class="muted" style="margin-top:12px">Call quality (routing only, never scored):
+    {% for k, v in call.quality.items() %}<span class="flag">{{ k }}={{ v }}</span>{% endfor %}</p>{% endif %}
+</div>
+<script>
+function seek(t){ const p=document.getElementById('player'); if(!p) return; p.currentTime=Math.max(0,t-0.3); p.play(); }
+</script>
+{% endblock %}

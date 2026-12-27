@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Sakshi{% endblock %} · Screening console</title>
+<style>
+  :root { --ink:#1d2430; --muted:#667085; --line:#e4e7ec; --bg:#f7f8fa; --card:#fff; --accent:#3b5bdb;
+          --ok:#1a7f4b; --warn:#a15c00; --bad:#b42318; --human:#6941c6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:16px; align-items:baseline; }
+  header a { color:inherit; text-decoration:none; font-weight:650; font-size:16px; }
+  header span { color:var(--muted); }
+  main { max-width:1180px; margin:24px auto; padding:0 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 20px; margin-bottom:16px; }
+  h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:15px; margin:0 0 12px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
+  a { color:var(--accent); }
+  .muted { color:var(--muted); }
+  .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:600; border:1px solid currentColor; white-space:nowrap; }
+  .recommend_shortlist, .shortlisted { color:var(--ok); }
+  .hold { color:var(--warn); }
+  .recommend_decline, .declined { color:var(--bad); }
+  .human_review { color:var(--human); }
+  .flag { display:inline-block; background:#f2f4f7; border-radius:4px; padding:0 6px; margin:2px 4px 2px 0; font-size:12px; font-family:ui-monospace,Consolas,monospace; }
+  form.inline { display:inline; }
+  input, select, textarea, button { font:inherit; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  button { background:var(--accent); color:#fff; border-color:var(--accent); cursor:pointer; }
+  button.secondary { background:#fff; color:var(--ink); border-color:var(--line); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .msg { padding:10px 14px; border-radius:8px; margin-bottom:16px; }
+  .msg.ok { background:#ecfdf3; color:var(--ok); } .msg.err { background:#fef3f2; color:var(--bad); }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><a href="/">Sakshi</a><span>AI screening · recruiters decide</span></header>
+<main>
+  {% if msg %}<div class="msg ok">{{ msg }}</div>{% endif %}
+  {% if err %}<div class="msg err">{{ err }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Candidates{% endblock %}
+{% block content %}
+<div class="grid">
+  <div class="card">
+    <h2>Add candidate</h2>
+    <form method="post" action="/candidates" class="row">
+      <input name="name" placeholder="Full name" required>
+      <input name="phone" placeholder="Mobile, e.g. 98XXXXXXXX" required>
+      <select name="job_id">{% for jid, j in jobs.items() %}<option value="{{ jid }}">{{ j.title }}</option>{% endfor %}</select>
+      <button>Add</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Upload CSV <span class="muted">(columns: name, phone, optional job_id)</span></h2>
+    <form method="post" action="/candidates/upload" enctype="multipart/form-data" class="row">
+      <input type="file" name="file" accept=".csv" required>
+      <select name="job_id">{% for jid, j in jobs.items() %}<option value="{{ jid }}">{{ j.title }}</option>{% endfor %}</select>
+      <button>Upload</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Candidates</h2>
+  {% if not in_hours %}<p class="muted">Outside calling hours ({{ settings.call_hours_start }}:00–{{ settings.call_hours_end }}:00 IST). Tick “ignore hours” only for internal test calls.</p>{% endif %}
+  <table>
+    <thead><tr><th>Candidate</th><th>Job</th><th>Last call</th><th>Recommendation</th><th>Decision</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}{% set c = r.c %}{% set call = r.call %}
+      <tr>
+        <td><strong>{{ c.name }}</strong><br><span class="muted">{{ c.phone_e164 }}</span></td>
+        <td>{{ jobs[c.job_id].title if c.job_id in jobs else c.job_id }}</td>
+        <td>{% if call %}<a href="/calls/{{ call.id }}">{{ call.channel }} · {{ call.status }}</a><br>
+            <span class="muted">attempt {{ call.attempt_no }} · {{ call.created_at.strftime('%d %b %H:%M') }} UTC</span>
+            {% if call.scoring_status in ('pending','running') and call.status == 'completed' %}<br><span class="muted">scoring…</span>{% endif %}
+            {% else %}<span class="muted">—</span>{% endif %}</td>
+        <td>{% if call and call.recommendation %}{% set rec = call.recommendation %}
+            <span class="pill {{ rec.outcome }}">{{ rec.outcome.replace('_',' ') }}</span>
+            <span class="muted">{{ rec.weighted_score }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td>{% if c.status in ('shortlisted','hold','declined') %}<span class="pill {{ c.status }}">{{ c.status }}</span>
+            {% else %}<span class="muted">{{ c.status }}</span>{% endif %}</td>
+        <td>
+          <form class="inline" method="post" action="/candidates/{{ c.id }}/call">
+            {% if not in_hours %}<label class="muted"><input type="checkbox" name="ignore_hours" value="1"> ignore hours</label>{% endif %}
+            <button {% if c.status == 'calling' %}class="secondary"{% endif %}>Call</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="muted">No candidates yet. Add one above, or run the simulator: <code>python -m sakshi.sim</code></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+# Job definition for the AI mobile app backend engineer screen.
+#
+# The voice agent only ever sees: id, kind, text, probe_hint, time_budget_s.
+# weight, core and anchors are scorer-only and are never sent to the dialog model.
+# Editing anything here produces a new rubric_version (content hash), recorded on every score.
+
+id: ai-mobile-backend
+title: AI Mobile App Backend Engineer
+spoken_title: AI mobile app backend engineer   # how Sakshi says the role on the call
+review_sla_days: 3
+
+gates:                        # placeholders: set these to the real hiring constraints
+  notice:
+    max_days: 60
+    must_have: false          # negotiable -> HOLD instead of DECLINE
+  location:
+    allowed: [Bengaluru, Pune, Hyderabad]
+    accept_relocation: true
+    must_have: true           # true must-have -> DECLINE when missed
+  ctc:
+    max_lpa: 40               # expected CTC ceiling, lakhs per annum
+    must_have: false
+
+thresholds:                   # starting points: calibrate on past hires
+  shortlist_min: 70
+  decline_below: 50
+  core_min_score: 2
+
+questions:
+  - id: q1
+    kind: gate
+    text: "First, could you tell me your notice period, your current location, and your expected CTC?"
+    time_budget_s: 60
+
+  - id: q2
+    kind: open
+    core: true
+    weight: 30
+    text: "Describe a backend you built that powers a mobile app feature using AI or a language model. How did you design it?"
+    probe_hint: "Ask for one concrete design decision, such as how they handled latency, streaming or failures, and why."
+    time_budget_s: 120
+    anchors:
+      0: "No relevant backend described, or only names technologies with no design content."
+      1: "Worked on such a backend but cannot explain its design or their own part in it."
+      2: "Describes the main components (API, model call, storage) with at least one design choice, but a thin rationale."
+      3: "Clear design they owned: API shape for mobile clients, how model calls are made (async, streaming or queued), plus timeouts, retries and data storage, with reasons tied to the product."
+      4: "All of 3, plus explicit trade-offs (latency vs cost vs quality), measured results (latency, error rate, cost per request), and how it held up at scale."
+
+  - id: q3
+    kind: open
+    weight: 25
+    text: "Tell me about a production incident in a backend you owned. What was the root cause, and what did you change afterwards?"
+    probe_hint: "Ask what specifically changed afterwards so it would not happen again."
+    time_budget_s: 120
+    anchors:
+      0: "Cannot name an incident, or the example has no detail."
+      1: "Names an incident but blames others; nothing changed."
+      2: "Describes the incident and a one-off fix; prevention is vague."
+      3: "Clear root cause and a concrete preventive change (alert, test, limit, rollback path or design fix)."
+      4: "Clear root cause, a systemic fix (process, tooling or architecture), and evidence that this class of incident stopped recurring."
+
+  - id: q4
+    kind: open
+    weight: 30
+    text: "Imagine your app's AI feature calls a language model API. Users on slow mobile networks see long waits and some failures, and the monthly model bill is rising fast. What do you do?"
+    probe_hint: "Ask how they would measure whether their changes worked."
+    time_budget_s: 120
+    anchors:
+      0: "No approach, or a single generic idea such as 'buy more servers'."
+      1: "Addresses only one side (speed or cost) with no investigation."
+      2: "Some reasonable fixes (timeouts, retries, caching) but no diagnosis or measurement."
+      3: "Diagnoses first (latency breakdown, error types, cost per request), then targeted fixes on both sides: streaming responses, timeouts with retry and backoff, caching, smaller or cheaper models for simple requests, and rate limits."
+      4: "All of 3, plus how success is measured (p95 latency, error rate, cost per active user), safe rollout (flags or A/B), and protecting the mobile experience (graceful fallback, offline handling)."
+
+  - id: q5
+    kind: open
+    weight: 15
+    text: "Which part of this role matches your recent work most closely?"
+    probe_hint: "Ask for a recent, specific example of that work."
+    time_budget_s: 90
+    anchors:
+      0: "No link to the role."
+      1: "Generic claim with no example."
+      2: "Names a relevant area (mobile backends, APIs or AI integration) with a general example."
+      3: "Specific recent example closely matching the role, such as building APIs for a mobile app or integrating model calls in production."
+      4: "Several specific recent examples covering both mobile-facing backends and AI integration in production."
