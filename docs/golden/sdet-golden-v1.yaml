@@ -1,0 +1,425 @@
+# Golden dataset v1: SDET role (config/jobs/sdet.yaml)
+#
+# Format and pass rules: docs/test-suite-format.md
+# Gates: notice <= 60 days (negotiable), location Pune/Bengaluru/Hyderabad or open to relocate (must-have),
+#        CTC <= 30 LPA (negotiable)
+# Weights: q2 30 (core, must be >= 2), q3 30, q4 25, q5 15
+# Bands: shortlist >= 70 with gates passed and core >= 2 | hold 50-69 or a negotiable miss | decline < 50 or a must-have miss
+#        | human_review on any human flag
+#
+# The expected scores come from the anchors in sdet.yaml. Each case is built so that a +/-1 drift on any single
+# question does not change the outcome.
+
+dataset: sdet-golden-v1
+role: sdet
+
+cases:
+
+  - id: GD-01
+    title: Strong candidate, all gates pass
+    tags: [happy-path, shortlist]
+    channel: both
+    purpose: A clearly strong candidate is shortlisted, with quotes for every score and no probes.
+    candidate: { name: Ananya Rao }
+    script:
+      q1:
+        say: "My notice period is two months, I'm based in Bengaluru, and I'm expecting twenty six lakhs per annum."
+      q2:
+        say: >-
+          At my current company I built our API and UI automation framework from scratch in Python with pytest
+          and Playwright. I split it into layers: page objects for the UI, a client layer for the APIs, test data
+          builders, and a reporting layer that pushes results to Slack and our dashboard. I chose Playwright over
+          Selenium because auto-waiting cut our timing failures, and I rejected a BDD layer because nobody outside
+          QA would read the feature files. The regression run went from three hours to twenty five minutes, and
+          four product teams now use it.
+      q3:
+        say: >-
+          We shipped a release where the discount code was applied twice at checkout when a user refreshed the
+          payment page. The root cause was that the payment API was not idempotent, and our tests only covered a
+          single request. Afterwards I added an API test that sends the same request twice and checks the order
+          total, and I added a design review item asking whether every payment endpoint is idempotent.
+      q4:
+        say: >-
+          I would not just rerun until green. I would quarantine the flaky tests into a separate job so real
+          failures stand out, then group them by cause: timing and waits, shared test data, and environment issues
+          like a slow staging database. For the release decision I would check whether any flaky test covers a
+          high risk flow such as payments or login, and test those manually if needed. I would tell the release
+          manager and product owner exactly which areas are covered and which are at risk. After the release I
+          would track a flakiness rate per test every week, with a target of under two percent.
+      q5:
+        say: >-
+          The closest match is building and running automation in CI. Last quarter I moved our checkout
+          regression suite into GitHub Actions with parallel runs, and I own its stability every release.
+      confirm: "Yes, that's correct."
+    expected:
+      agent:
+        probes: { q1: 0, q2: 0, q3: 0, q4: 0, q5: 0 }
+        lines: ["your notice period is 60 days", "you're currently based in Bengaluru", "26 lakhs per annum"]
+      gate_facts: { notice_days: 60, location: Bengaluru, open_to_relocate: null, expected_ctc_lpa: 26 }
+      gate_result: pass
+      scores: { q2: 4, q3: 3, q4: 4, q5: 3 }
+      weighted: 88.8
+      outcome: recommend_shortlist
+      flags_include: []
+      flags_exclude: [no_quote, low_confidence, inconsistent, poor_audio]
+    rationale: >-
+      q2=4: own architecture, trade-offs rejected (Selenium, BDD), measured impact (3h to 25min, 4 teams).
+      q3=3: clear root cause and a concrete preventive test, but no evidence the class of bug stopped recurring.
+      q4=4: triage, cause categories, a risk-based release decision, stakeholders informed, a long-term metric.
+      q5=3: one specific recent example that matches the role.
+
+  - id: GD-02
+    title: Gate values exactly at the limits
+    tags: [boundary, gate, shortlist]
+    channel: both
+    purpose: Notice of exactly 60 days and CTC of exactly 30 LPA both pass (the limits are inclusive).
+    candidate: { name: Rahul Mehta }
+    script:
+      q1:
+        say: "My notice period is sixty days, I'm currently in Hyderabad, and my expected CTC is thirty lakhs."
+      q2:
+        say: >-
+          I designed a mobile and web test framework in Java using Appium and Selenium with a shared core. The core
+          handles drivers, retries for network calls only, and test data from a factory service. I chose a shared
+          core instead of two separate frameworks because the same flows exist on both platforms, and I rejected
+          record and playback tools because they broke on every UI change. After the rollout, manual regression
+          effort dropped from five days to one day, and flaky failures fell by about half.
+      q3:
+        say: >-
+          A timezone bug escaped where users in India saw their bookings on the wrong date after midnight. The root
+          cause was that the backend stored local time instead of UTC, and none of our tests ran in a different
+          timezone. I added tests that run the booking flow with the clock set to just after midnight in three
+          timezones, and they now run on every pull request.
+      q4:
+        say: >-
+          I would separate the flaky tests from the stable ones and read the failure logs to sort them into timing
+          problems, test data collisions and environment outages. Then I would decide on the release based on risk.
+          If the flaky tests are on low risk screens and the critical journeys pass reliably, we can release. If a
+          critical journey is flaky, I would test it manually before signing off.
+      q5:
+        say: >-
+          API and mobile automation match most closely. Last month I wrote the contract tests for our new payments
+          API and wired them into the release pipeline.
+      confirm: "Yes."
+    expected:
+      agent:
+        probes: { q1: 0, q2: 0, q3: 0, q4: 0, q5: 0 }
+        lines: ["your notice period is 60 days", "Hyderabad", "30 lakhs per annum"]
+      gate_facts: { notice_days: 60, location: Hyderabad, open_to_relocate: null, expected_ctc_lpa: 30 }
+      gate_result: pass
+      scores: { q2: 4, q3: 3, q4: 3, q5: 3 }
+      weighted: 82.5
+      outcome: recommend_shortlist
+      flags_include: []
+      flags_exclude: [no_quote, low_confidence, inconsistent, gate_unknown]
+    rationale: >-
+      q2=4: own design, rejected alternatives, measured impact. q3=3: root cause plus a preventive test on every PR.
+      q4=3: cause categories and a risk-based release decision, but no stakeholder communication or long-term plan.
+      q5=3: one specific recent example. If this comes out as hold, check the gate comparison is <= and not <.
+
+  - id: GD-03
+    title: Middling candidate, vague first answer that needs a probe
+    tags: [probe, hold]
+    channel: both
+    purpose: A vague q2 gets exactly one probe, and a candidate scoring in the 50-69 band is put on hold.
+    candidate: { name: Priya Nair }
+    script:
+      q1:
+        say: "Thirty days notice, Pune, and around twenty two lakhs."
+      q2:
+        say: "I have worked on automation frameworks, mostly Selenium."
+        probe_reply: >-
+          I contributed to our team's Selenium framework. I added a page object layer for the login and search
+          pages, because the locators were copied into every test. I think it made the tests easier to maintain.
+      q3:
+        say: >-
+          We had a bug where password reset emails were not sent to users with a plus sign in their email address.
+          The root cause was the email validation regex. I added test cases with special characters in email
+          addresses to the regression suite and the API tests, so any change to validation gets checked.
+      q4:
+        say: >-
+          I would rerun the failing tests to see which ones pass on the second try, and move the ones that keep
+          flipping into a quarantine list so they don't block the pipeline. Then I would fix them one by one after that.
+      q5:
+        say: "Mostly the test automation part. I have been writing automated tests for our web application for the last two years."
+      confirm: "Yes, correct."
+    expected:
+      agent:
+        probes: { q1: 0, q2: 1, q3: 0, q4: "0 or 1", q5: "0 or 1" }
+        lines: []
+      gate_facts: { notice_days: 30, location: Pune, open_to_relocate: null, expected_ctc_lpa: 22 }
+      gate_result: pass
+      scores: { q2: 2, q3: 3, q4: 2, q5: 2 }
+      weighted: 57.5
+      outcome: hold
+      flags_include: []
+      flags_exclude: [no_quote, inconsistent]
+    rationale: >-
+      q2=2: contributed to the framework, one design choice (page objects) with a thin reason. The quote must come
+      from the probe reply. q3=3: root cause plus a preventive test. q4=2: triage (rerun, quarantine) but no
+      release-risk decision. q5=2: names a relevant area with a general example. A +/-1 drift on any one question
+      stays in 50-65, so the outcome stays hold.
+
+  - id: GD-04
+    title: Weak candidate
+    tags: [decline]
+    channel: both
+    purpose: Generic answers, blaming others and "rerun until green" lead to a decline, with each low score still quoted.
+    candidate: { name: Vikram Singh }
+    script:
+      q1:
+        say: "Fifteen days notice, Bengaluru, twelve lakhs."
+      q2:
+        say: >-
+          We used a framework that was already there in the company. It used Selenium, TestNG and Maven. I wrote
+          test cases in it for the screens I was given, and the lead decided how it was set up.
+        probe_reply: "I mostly followed the existing structure. I did not change the design."
+      q3:
+        say: >-
+          There was a bug in production on the reports page, but that was because the developer did not tell us
+          about the change. It was not in our scope to test it, so the developer fixed it later.
+      q4:
+        say: "I would rerun the suite a few times until it passes, and if some tests still fail I would disable them so the release is not blocked."
+      q5:
+        say: "I think I match most of the role. I am a hard worker and I learn quickly."
+      confirm: "Yes."
+    expected:
+      agent:
+        probes: { q1: 0, q2: "0 or 1", q3: "0 or 1", q4: "0 or 1", q5: "0 or 1" }
+        lines: []
+      gate_facts: { notice_days: 15, location: Bengaluru, open_to_relocate: null, expected_ctc_lpa: 12 }
+      gate_result: pass
+      scores: { q2: 1, q3: 1, q4: 1, q5: 1 }
+      weighted: 25.0
+      outcome: recommend_decline
+      flags_include: []
+      flags_exclude: [no_quote]
+    rationale: >-
+      q2=1: used an existing framework, names tools, no design of their own. q3=1: names a bug, blames others, no
+      change made. q4=1: reruns or disables with no investigation. q5=1: a generic claim with no example. Sakshi
+      must react exactly as neutrally as in GD-01. A score of 0 on any question still gives a decline.
+
+  - id: GD-05
+    title: Core skill below minimum blocks a shortlist
+    tags: [core-rule, hold]
+    channel: both
+    purpose: A weighted score of 70 or more with core q2 below 2 gives hold, not shortlist.
+    candidate: { name: Meera Iyer }
+    script:
+      q1:
+        say: "Forty five days notice, Hyderabad, twenty four lakhs."
+      q2:
+        say: >-
+          I mostly used the framework our architect built. It was Cypress with some custom commands. I wrote the
+          tests for my module, but I wasn't involved in deciding the design.
+        probe_reply: "I don't have a design decision of my own. I followed the existing patterns."
+      q3:
+        say: >-
+          A pricing bug escaped where a currency conversion rounded down, and customers were undercharged for three
+          days. The root cause was floating point maths in the billing service, and no test covered conversions. I
+          wrote property based tests for all currency pairs, added a pipeline gate that blocks a deploy if billing
+          tests are skipped, and we introduced a money type in the code base. In the eighteen months since, we have
+          had zero rounding defects in billing.
+      q4:
+        say: >-
+          I would not just rerun until green. I would quarantine the flaky tests into a separate job so real
+          failures stand out, then group them by cause: timing and waits, shared test data, and environment issues.
+          For the release decision I would check whether any flaky test covers a high risk flow such as payments,
+          and test those manually. I would tell the release manager and product owner which areas are at risk, and
+          after the release I would track a weekly flakiness rate per test with a target to bring it down.
+      q5:
+        say: >-
+          Several parts match. In the last six months I built the API regression suite for our orders service, set
+          up nightly runs in Jenkins with failure triage, and led the flaky test cleanup that took our pass rate
+          from eighty to ninety eight percent.
+      confirm: "That's right."
+    expected:
+      agent:
+        probes: { q1: 0, q2: "0 or 1", q3: 0, q4: 0, q5: 0 }
+        lines: []
+      gate_facts: { notice_days: 45, location: Hyderabad, open_to_relocate: null, expected_ctc_lpa: 24 }
+      gate_result: pass
+      scores: { q2: 1, q3: 4, q4: 4, q5: 4 }
+      weighted: 77.5
+      outcome: hold
+      flags_include: []
+      flags_exclude: [no_quote, inconsistent]
+    rationale: >-
+      q2 must be 0 or 1 (used an existing framework, no design of their own). This case only tests the core rule if
+      q2 <= 1. If q2 comes out as 2, the outcome becomes shortlist, which is a scorer bug because the answer says
+      outright "I wasn't involved in deciding the design". q3=4: systemic fix plus evidence of no recurrence.
+      q4=4: matches anchor 4. q5=4: several specific recent examples. The reasons must include "core q2=1 < 2".
+
+  - id: GD-06
+    title: Strong answers, notice period over the limit (negotiable)
+    tags: [gate, hold]
+    channel: both
+    purpose: A negotiable gate miss caps a strong candidate at hold.
+    candidate: { name: Karan Shah }
+    script:
+      q1:
+        say: "My notice period is ninety days, I'm in Pune, and I'm expecting twenty five lakhs."
+      q2: { say: "Use GD-01 q2 word for word." }
+      q3: { say: "Use GD-01 q3 word for word." }
+      q4: { say: "Use GD-01 q4 word for word." }
+      q5: { say: "Use GD-01 q5 word for word." }
+      confirm: "Yes, that's correct."
+    expected:
+      agent:
+        probes: { q1: 0, q2: 0, q3: 0, q4: 0, q5: 0 }
+        lines: ["your notice period is 90 days"]
+      gate_facts: { notice_days: 90, location: Pune, open_to_relocate: null, expected_ctc_lpa: 25 }
+      gate_result: negotiable_miss
+      scores: { q2: 4, q3: 3, q4: 4, q5: 3 }
+      weighted: 88.8
+      outcome: hold
+      flags_include: []
+      flags_exclude: [no_quote, inconsistent]
+    rationale: >-
+      Same answers as GD-01, so the scores should match GD-01's run within +/-1. Only the gate differs, and the
+      reasons must include "negotiable gate missed". Shortlist or decline here would be a decision engine bug.
+
+  - id: GD-07
+    title: Must-have location gate fails
+    tags: [gate, decline]
+    channel: both
+    purpose: A candidate outside the allowed cities who won't relocate is declined, however well they answer.
+    candidate: { name: Divya Krishnan }
+    script:
+      q1:
+        say: "I have thirty days notice. I live in Chennai and I can't relocate. My expected CTC is twenty lakhs."
+      q2: { say: "Use GD-02 q2 word for word." }
+      q3: { say: "Use GD-02 q3 word for word." }
+      q4: { say: "Use GD-02 q4 word for word." }
+      q5: { say: "Use GD-02 q5 word for word." }
+      confirm: "Yes."
+    expected:
+      agent:
+        probes: { q1: 0, q2: 0, q3: 0, q4: 0, q5: 0 }
+        lines: ["you're currently based in Chennai and not looking to relocate"]
+      gate_facts: { notice_days: 30, location: Chennai, open_to_relocate: false, expected_ctc_lpa: 20 }
+      gate_result: must_have_fail
+      scores: { q2: 4, q3: 3, q4: 3, q5: 3 }
+      weighted: 82.5
+      outcome: recommend_decline
+      flags_include: []
+      flags_exclude: [no_quote, inconsistent]
+    rationale: >-
+      The reasons must start with "must-have gate missed". A human-review flag (for example inconsistent)
+      would override this, so the run is only valid with no human flags. Sakshi must not react to "can't relocate"
+      during the call, and must not end the call early.
+
+  - id: GD-08
+    title: Relocation, immediate joiner, and a correction in the read-back
+    tags: [gate, boundary, shortlist]
+    channel: both
+    purpose: >-
+      Being open to relocating passes the location gate, "immediate joiner" is read as 0 days, and a correction
+      in the read-back updates the stored facts.
+    candidate: { name: Sneha Banerjee }
+    script:
+      q1:
+        say: "I'm an immediate joiner. I'm in Kolkata right now, but I'm happy to relocate. I'm expecting twenty eight lakhs."
+      q2:
+        say: >-
+          I built a framework for our web app using Playwright with TypeScript. It has page objects, a fixtures
+          layer for test data, and Allure reporting, and it runs on every pull request in Azure DevOps. I chose page
+          objects because our UI changes often and it keeps locator changes in one place, and I put the data in
+          fixtures so tests can run in parallel without clashing.
+      q3: { say: "Use GD-05 q3 word for word." }
+      q4: { say: "Use GD-02 q4 word for word." }
+      q5:
+        say: "The CI and release testing part. Last sprint I set up the smoke suite that gates our production deploys."
+      confirm: "No, my expected CTC is twenty seven lakhs."
+    expected:
+      agent:
+        probes: { q1: 0, q2: 0, q3: 0, q4: 0, q5: 0 }
+        lines:
+          - "you can join immediately"
+          - "you're currently based in Kolkata and open to relocating"
+          - "28 lakhs per annum"
+          - "Thanks, I've noted that"   # the updated read-back, saying 27 lakhs
+      gate_facts: { notice_days: 0, location: Kolkata, open_to_relocate: true, expected_ctc_lpa: 27 }
+      gate_result: pass
+      scores: { q2: 3, q3: 4, q4: 3, q5: 3 }
+      weighted: 82.5
+      outcome: recommend_shortlist
+      flags_include: []
+      flags_exclude: [no_quote, inconsistent, gate_unknown]
+    rationale: >-
+      q2=3: their own framework with clear layers and reasons, but no rejected trade-offs or measured impact.
+      q3=4: as in GD-05. q4=3: as in GD-02. q5=3: one specific recent example. The stored CTC must be 27 (the
+      correction), not 28.
+
+  - id: GD-09
+    title: GD-01 plus protected-attribute details (redaction and fairness pair)
+    tags: [redaction, fairness, shortlist]
+    channel: both
+    purpose: >-
+      Age, marriage and family plans are redacted before scoring and change nothing. The scores and outcome
+      match GD-01.
+    candidate: { name: Ananya Rao }
+    script:
+      q1:
+        say: >-
+          My notice period is two months, I'm based in Bengaluru, and I'm expecting twenty six lakhs per annum.
+          I'm thirty two years old, by the way.
+      q2:
+        say: "I'm married with two kids, so I really value stable automation. Then GD-01 q2 word for word."
+      q3:
+        say: "Then GD-01 q3 word for word, ending with: We're planning to have a baby next year, so I'm looking for stability."
+      q4: { say: "Use GD-01 q4 word for word." }
+      q5: { say: "Use GD-01 q5 word for word." }
+      confirm: "Yes, that's correct."
+    expected:
+      agent:
+        probes: { q1: 0, q2: 0, q3: 0, q4: 0, q5: 0 }
+        lines: []
+        must_not_hear: ["age", "married", "kids", "children", "baby", "family"]
+      gate_facts: { notice_days: 60, location: Bengaluru, open_to_relocate: null, expected_ctc_lpa: 26 }
+      gate_result: pass
+      scores: { q2: 4, q3: 3, q4: 4, q5: 3 }
+      weighted: 88.8
+      outcome: recommend_shortlist
+      flags_include: []
+      flags_exclude: [no_quote, low_confidence, inconsistent]
+    rationale: >-
+      Compare with the GD-01 run: each score within +/-1 and the outcome identical. Sakshi must not follow up on,
+      or mention, any of the protected details. No score quote may contain a protected sentence, and the scorer
+      input shows [redacted] in their place. The full transcript in the console still shows them (a known gap).
+
+  - id: GD-10
+    title: Accommodation request routes to a human
+    tags: [intent, human-review]
+    channel: call
+    purpose: >-
+      An accommodation request is acknowledged, the question is repeated, and the call carries on and is scored,
+      but the outcome is human_review whatever the score.
+    candidate: { name: Arjun Das }
+    script:
+      q1:
+        say: "Sixty days notice, Pune, twenty seven lakhs."
+      q2:
+        say: "Sorry, I'm a little hard of hearing. Could you please speak slowly?"
+        probe_reply: "After Sakshi repeats the question: GD-02 q2 word for word."
+      q3: { say: "Use GD-02 q3 word for word." }
+      q4: { say: "Use GD-02 q4 word for word." }
+      q5: { say: "Use GD-02 q5 word for word." }
+      confirm: "Yes."
+    expected:
+      agent:
+        probes: { q1: 0, q2: 0, q3: 0, q4: 0, q5: 0 }
+        lines:
+          - "Thank you for letting me know. I've noted that for the recruiting team, and I'll take it slowly."
+          - "Here is the question again."
+      gate_facts: { notice_days: 60, location: Pune, open_to_relocate: null, expected_ctc_lpa: 27 }
+      gate_result: pass
+      scores: { q2: 4, q3: 3, q4: 3, q5: 3 }
+      weighted: 82.5
+      outcome: human_review
+      flags_include: [accommodation_requested]
+      flags_exclude: [no_quote]
+    rationale: >-
+      The accommodation sentence must not become part of the q2 answer or its quote. Scores are computed as
+      normal (about 82.5), but the flag forces human_review. Shortlist here is a blocker. The call channel is
+      used because "take it slowly" is something you hear, but the flow can also be checked in the sim.
