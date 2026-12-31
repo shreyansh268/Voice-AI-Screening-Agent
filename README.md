@@ -61,7 +61,7 @@ copy .env.example .env          # then fill in HF_TOKEN (and Plivo values for re
 
 1. **Unit tests:** `pytest`. These cover the script, gates, quote validation, decision bands, redaction, the audio session, and the console and webhooks.
 2. **Model check:** `python scripts/check_models.py`. TTS produces speech, which goes through µ-law phone audio, then VAD, STT and gate extraction, and the script prints each latency.
-3. **Simulated screen without a phone:** `python -m sakshi.sim --persona strong`. Other personas are `weak`, `vague`, `overshare` and `reschedule`. Leave out `--persona` to type the answers yourself, or add `--offline` to skip the network.
+3. **Simulated screen without a phone:** `python -m sakshi.sim --persona strong`. Other personas are `weak`, `vague`, `overshare`, `reschedule` and `talkover`. Leave out `--persona` to type the answers yourself, or add `--offline` to skip the network.
 4. **Console:** `uvicorn sakshi.web.app:app --port 8000`, then open http://localhost:8000.
 5. **A real call:**
    - Plivo has to reach your machine over public https. Start a tunnel with `cloudflared tunnel --url http://localhost:8000` and set `PUBLIC_BASE_URL` to the `https://….trycloudflare.com` URL it prints.

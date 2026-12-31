@@ -37,3 +37,6 @@ sakshi = ["web/templates/*.html"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+# Persona sims need HF_TOKEN and spend credits: run them with `pytest -m persona`.
+addopts = "-m 'not persona'"
+markers = ["persona: end-to-end persona sims (network, HF_TOKEN, costs credits)"]

@@ -29,6 +29,14 @@ PERSONAS = {
     "overshare": "You are a capable SDET (4 years) in Hyderabad, notice 45 days, expecting 20 lakhs. While answering "
                  "you mention personal life details (your age, being recently married, planning children).",
     "reschedule": "You are driving and it is not a good time. Ask to be called later.",
+    # Text stand-in for barge-in: on a real call, overlapping utterances in one answer window are joined into
+    # one transcript, so each reply here stacks several fragments the way that joined text would read.
+    "talkover": "You are an impatient SDET (5 years) in Hyderabad, notice 30 days, expecting 22 lakhs. You keep "
+                "talking over the interviewer. Start most replies as if you cut in before they finished (\"yeah "
+                "yeah, so-\"), and pack two or three things into one turn: part of an answer, a request to repeat "
+                "or explain the question, a change of mind, or a correction to something you said earlier (for "
+                "example your notice period). Sometimes start answering the next question before it is asked. "
+                "Never ask to reschedule or to speak to a person.",
 }
 
 CANDIDATE_SYSTEM = (
