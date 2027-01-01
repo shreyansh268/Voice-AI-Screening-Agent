@@ -37,3 +37,9 @@ sakshi = ["web/templates/*.html"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+# Persona sims and online golden runs need HF_TOKEN and spend credits: `pytest -m persona`, `pytest -m golden`.
+addopts = "-m 'not persona and not golden'"
+markers = [
+    "persona: end-to-end persona sims (network, HF_TOKEN, costs credits)",
+    "golden: golden dataset with the real brain and scorer (network, HF_TOKEN, costs credits)",
+]
