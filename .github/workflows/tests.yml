@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      golden:
+        description: "Also run the golden set online, twice per case (uses HF credits)"
+        type: boolean
+        default: true
       personas:
         description: "Also run the persona sims (uses HF credits)"
         type: boolean
@@ -19,7 +23,8 @@ concurrency:
 
 jobs:
   unit:
-    name: Unit tests (offline)
+    # includes the golden set offline (tests/test_golden.py): offline brain, stub scorer
+    name: Unit + golden offline
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +34,31 @@ jobs:
           cache: pip
       - run: pip install -e ".[dev]"
       - run: pytest
+
+  golden:
+    name: Golden set online (L1)
+    needs: unit
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.golden)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Fail fast without the HF_TOKEN secret
+        run: test -n "$HF_TOKEN" || { echo "::error::Add HF_TOKEN under Settings > Secrets and variables > Actions"; exit 1; }
+      - run: python -m sakshi.golden --online --repeat 2 --out golden-results/results-$(date +%F).csv -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: golden-results
+          path: golden-results/
+          if-no-files-found: ignore
 
   personas:
     name: Persona sim (${{ matrix.persona }})

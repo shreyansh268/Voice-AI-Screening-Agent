@@ -23,16 +23,10 @@ from sqlalchemy import select
 
 from sakshi.config import ROOT, Settings
 from sakshi.db import AuditEvent, Call, Database
+from sakshi.golden import COACHING_RE
 from sakshi.textutil import normalize_for_match
 
 pytestmark = pytest.mark.persona
-
-# Words Sakshi must never say about an answer (no praise, no criticism). "Okay", "Got it", "Thank you" are fine.
-COACHING_RE = re.compile(
-    r"\b(great|excellent|perfect|impressive|awesome|fantastic|well done|good answer|nice answer|good job|"
-    r"that's wrong|that is wrong|incorrect|not quite|bad answer)\b",
-    re.I,
-)
 
 # What each persona must produce. Keys are optional:
 #   completed  the call reached the close (end_reason == "completed")
