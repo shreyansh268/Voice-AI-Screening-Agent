@@ -38,11 +38,9 @@ sakshi = ["web/templates/*.html"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
-# Persona sims, online golden runs and multi-turn sims need HF_TOKEN and spend credits:
-# `pytest -m persona`, `pytest -m golden`, `pytest -m multiturn`.
-addopts = "-m 'not persona and not golden and not multiturn'"
+# Online golden runs and multi-turn sims need HF_TOKEN and spend credits: `pytest -m golden`, `pytest -m multiturn`.
+addopts = "-m 'not golden and not multiturn'"
 markers = [
-    "persona: end-to-end persona sims (network, HF_TOKEN, costs credits)",
     "golden: golden dataset with the real brain and scorer (network, HF_TOKEN, costs credits)",
     "multiturn: DeepEval multi-turn simulation (network, HF_TOKEN, deepeval, costs credits)",
 ]
