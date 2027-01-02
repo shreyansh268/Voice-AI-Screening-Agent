@@ -157,11 +157,17 @@ async def run_case(case: dict, job: Job, *, online: bool, settings: Settings, ru
     else:
         brain, scorer = OfflineBrain(), StubScorer(case["expected"]["scores"])
     script = await play(case, job, brain, settings.company_name)
+    return await evaluate(case, job, script, scorer, online=online, run=run, mode="online" if online else "offline")
+
+
+async def evaluate(case: dict, job: Job, script: CallScript, scorer, *, online: bool, run: int = 1,
+                   mode: str) -> CaseResult:
+    """Score a finished call and apply the pass rules. Shared with the multi-turn runner (sakshi/multiturn.py)."""
     turns = [TurnView(t.speaker, t.text, t.question_id, t.kind, t.phase) for t in script.turns]
     result = await score_call(job, turns, scorer, gate_facts=script.facts, call_flags=sorted(script.flags))
     rec = result.recommendation
     res = CaseResult(
-        case_id=case["id"], run=run, mode="online" if online else "offline", rubric_version=job.rubric_version,
+        case_id=case["id"], run=run, mode=mode, rubric_version=job.rubric_version,
         end_reason=script.end_reason,
         scores={d.question_id: d.value for d in result.scores}, quotes={d.question_id: d.quote for d in result.scores},
         weighted=rec.weighted_score, outcome=rec.outcome.value, flags=list(rec.flags),

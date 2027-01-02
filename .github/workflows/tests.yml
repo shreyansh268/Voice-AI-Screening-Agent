@@ -10,12 +10,8 @@ on:
         description: "Also run the golden set online, twice per case (uses HF credits)"
         type: boolean
         default: true
-      personas:
-        description: "Also run the persona sims (uses HF credits)"
-        type: boolean
-        default: true
   schedule:
-    - cron: "30 20 * * *" # nightly persona sims, 02:00 IST
+    - cron: "30 20 * * *" # nightly golden set online, 02:00 IST
 
 concurrency:
   group: tests-${{ github.ref }}
@@ -60,32 +56,3 @@ jobs:
           path: golden-results/
           if-no-files-found: ignore
 
-  personas:
-    name: Persona sim (${{ matrix.persona }})
-    needs: unit
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.personas)
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        persona: [strong, weak, vague, overshare, reschedule, talkover]
-    env:
-      HF_TOKEN: ${{ secrets.HF_TOKEN }}
-      SIM_LOG_DIR: sim-logs
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -e ".[dev]"
-      - name: Fail fast without the HF_TOKEN secret
-        run: test -n "$HF_TOKEN" || { echo "::error::Add HF_TOKEN under Settings > Secrets and variables > Actions"; exit 1; }
-      - run: pytest -m persona -k "${{ matrix.persona }}" -s -rA
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: sim-${{ matrix.persona }}
-          path: sim-logs/
-          if-no-files-found: ignore
