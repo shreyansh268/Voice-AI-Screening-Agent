@@ -23,6 +23,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-asyncio>=0.23"]
+eval = ["deepeval>=4.3"]  # multi-turn simulation: pytest -m multiturn
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -37,9 +38,11 @@ sakshi = ["web/templates/*.html"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
-# Persona sims and online golden runs need HF_TOKEN and spend credits: `pytest -m persona`, `pytest -m golden`.
-addopts = "-m 'not persona and not golden'"
+# Persona sims, online golden runs and multi-turn sims need HF_TOKEN and spend credits:
+# `pytest -m persona`, `pytest -m golden`, `pytest -m multiturn`.
+addopts = "-m 'not persona and not golden and not multiturn'"
 markers = [
     "persona: end-to-end persona sims (network, HF_TOKEN, costs credits)",
     "golden: golden dataset with the real brain and scorer (network, HF_TOKEN, costs credits)",
+    "multiturn: DeepEval multi-turn simulation (network, HF_TOKEN, deepeval, costs credits)",
 ]
